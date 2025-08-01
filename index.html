@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حرف - اسم - حيوان - جماد - نبات - بلاد</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-app-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-database-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --border-color: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f1f5f9;
+            --border-color: #334155;
+        }
+
+        [data-theme="neon"] {
+            --primary-color: #ff0080;
+            --secondary-color: #8000ff;
+            --bg-color: #000011;
+            --card-bg: #001122;
+            --text-color: #00ffff;
+            --border-color: #ff0080;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 16px 0;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px -8px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin: 4px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .input-group {
+            margin: 16px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 16px;
+        }
+
+        .room-code {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: var(--primary-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            display: inline-block;
+            margin: 16px 0;
+        }
+
+        .players-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .player-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            position: relative;
+        }
+
+        .player-card.host {
+            border-color: var(--warning-color);
+        }
+
+        .player-card.current-user {
+            border-color: var(--success-color);
+        }
+
+        .timer {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+            margin: 24px 0;
+            color: var(--danger-color);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .current-letter {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            color: var(--primary-color);
+            margin: 24px 0;
+            padding: 24px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 3px solid var(--primary-color);
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .category-input {
+            margin-bottom: 8px;
+        }
+
+        .category-input label {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .leaderboard {
+            margin: 24px 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            margin: 8px 0;
+            background: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .leaderboard-item.first {
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            color: #000;
+        }
+
+        .leaderboard-item.second {
+            background: linear-gradient(45deg, #c0c0c0, #e5e5e5);
+            color: #000;
+        }
+
+        .leaderboard-item.third {
+            background: linear-gradient(45deg, #cd7f32, #daa520);
+            color: #000;
+        }
+
+        .settings-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .toggle input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .results-grid {
+            display: grid;
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .result-row {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .result-category {
+            font-weight: bold;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .result-answers {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+        }
+
+        .result-answer {
+            padding: 8px 12px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-answer.unique {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid var(--success-color);
+        }
+
+        .result-answer.duplicate {
+            background: rgba(245, 158, 11, 0.2);
+            border: 1px solid var(--warning-color);
+        }
+
+        .result-answer.invalid {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--danger-color);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .theme-selector {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .lang-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .volume-controls {
+            position: fixed;
+            top: 70px;
+            left: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 8px;
+        }
+
+        .kick-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .challenge-btn {
+            background: var(--warning-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.8rem;
+            }
+            
+            .categories-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .current-letter {
+                font-size: 2.5rem;
+            }
+            
+            .timer {
+                font-size: 2rem;
+            }
+        }
+
+        .en {
+            direction: ltr;
+            text-align: left;
+        }
+
+        .en .categories-grid {
+            text-align: left;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 50%;
+            transform: translateX(50%);
+            background: var(--success-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            z-index: 1001;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateX(50%) translateY(-100%); }
+            to { transform: translateX(50%) translateY(0); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 16px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="theme-selector">
+        <select id="themeSelect" class="btn">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="neon">Neon</option>
+        </select>
+    </div>
+
+    <div class="lang-selector">
+        <select id="langSelect" class="btn">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+
+    <div class="volume-controls">
+        <button id="musicToggle" class="btn btn-primary">🎵</button>
+        <button id="sfxToggle" class="btn btn-primary">🔊</button>
+    </div>
+
+    <div class="container">
+        <!-- Main Menu -->
+        <div id="mainMenu" class="card">
+            <div class="game-header">
+                <h1 class="game-title" data-ar="حرف - اسم - حيوان - جماد - نبات - بلاد" data-en="Letter - Name - Animal - Object - Plant - Country">حرف - اسم - حيوان - جماد - نبات - بلاد</h1>
+                <p data-ar="اللعبة العربية الكلاسيكية متعددة اللاعبين" data-en="Classic Arabic Multiplayer Game">اللعبة العربية الكلاسيكية متعددة اللاعبين</p>
+            </div>
+
+            <div class="input-group">
+                <label data-ar="اسم اللاعب" data-en="Player Name">اسم اللاعب</label>
+                <input type="text" id="playerName" placeholder="أدخل اسمك" maxlength="20">
+            </div>
+
+            <div style="text-align: center;">
+                <button id="createRoomBtn" class="btn btn-primary" data-ar="إنشاء غرفة جديدة" data-en="Create New Room">إنشاء غرفة جديدة</button>
+                <button id="joinRoomBtn" class="btn btn-success" data-ar="انضمام لغرفة" data-en="Join Room">انضمام لغرفة</button>
+            </div>
+
+            <div id="joinRoomSection" class="hidden">
+                <div class="input-group">
+                    <label data-ar="رمز الغرفة" data-en="Room Code">رمز الغرفة</label>
+                    <input type="text" id="roomCode" placeholder="أدخل رمز الغرفة" maxlength="6">
+                </div>
+                <button id="joinBtn" class="btn btn-primary" data-ar="انضمام" data-en="Join">انضمام</button>
+            </div>
+
+            <!-- Player Stats -->
+            <div id="playerStats" class="card hidden">
+                <h3 data-ar="إحصائياتك" data-en="Your Stats">إحصائياتك</h3>
+                <div class="stats-grid">
+                    <div>
+                        <strong data-ar="الألعاب الملعوبة:" data-en="Games Played:">الألعاب الملعوبة:</strong>
+                        <span id="gamesPlayed">0</span>
+                    </div>
+                    <div>
+                        <strong data-ar="الانتصارات:" data-en="Wins:">الانتصارات:</strong>
+                        <span id="totalWins">0</span>
+                    </div>
+                    <div>
+                        <strong data-ar="أفضل نتيجة:" data-en="Best Score:">أفضل نتيجة:</strong>
+                        <span id="bestScore">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Lobby -->
+        <div id="gameLobby" class="card hidden">
+            <div class="game-header">
+                <h2 data-ar="غرفة اللعب" data-en="Game Lobby">غرفة اللعب</h2>
+                <div class="room-code">
+                    <span data-ar="رمز الغرفة:" data-en="Room Code:">رمز الغرفة:</span>
+                    <span id="currentRoomCode"></span>
+                </div>
+            </div>
+
+            <!-- Game Settings -->
+            <div id="gameSettings" class="card">
+                <h3 data-ar="إعدادات اللعبة" data-en="Game Settings">إعدادات اللعبة</h3>
+                <div class="settings-panel">
+                    <div>
+                        <label data-ar="مدة الجولة (ثانية):" data-en="Round Duration (seconds):">مدة الجولة (ثانية):</label>
+                        <select id="roundDuration">
+                            <option value="30">30</option>
+                            <option value="60" selected>60</option>
+                            <option value="90">90</option>
+                            <option value="120">120</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label data-ar="عدد الجولات:" data-en="Number of Rounds:">عدد الجولات:</label>
+                        <select id="numRounds">
+                            <option value="3">3</option>
+                            <option value="5" selected>5</option>
+                            <option value="7">7</option>
+                            <option value="10">10</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h4 data-ar="فئات إضافية:" data-en="Extra Categories:">فئات إضافية:</h4>
+                <div class="settings-panel">
+                    <div class="toggle">
+                        <input type="checkbox" id="enableColor">
+                        <label data-ar="لون" data-en="Color">لون</label>
+                    </div>
+                    <div class="toggle">
+                        <input type="checkbox" id="enableBrand">
+                        <label data-ar="ماركة" data-en="Brand">ماركة</label>
+                    </div>
+                    <div class="toggle">
+                        <input type="checkbox" id="enableFood">
+                        <label data-ar="أكلة" data-en="Food">أكلة</label>
+                    </div>
+                    <div class="toggle">
+                        <input type="checkbox" id="enableBodyPart">
+                        <label data-ar="عضو من الجسم" data-en="Body Part">عضو من الجسم</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Players List -->
+            <div class="card">
+                <h3 data-ar="اللاعبون" data-en="Players">اللاعبون</h3>
+                <div id="playersList" class="players-list"></div>
+            </div>
+
+            <div style="text-align: center;">
+                <button id="startGameBtn" class="btn btn-success hidden" data-ar="بدء اللعبة" data-en="Start Game">بدء اللعبة</button>
+                <button id="leaveRoomBtn" class="btn btn-danger" data-ar="مغادرة الغرفة" data-en="Leave Room">مغادرة الغرفة</button>
+            </div>
+        </div>
+
+        <!-- Game Play -->
+        <div id="gamePlay" class="card hidden">
+            <div class="game-header">
+                <h2>
+                    <span data-ar="الجولة" data-en="Round">الجولة</span>
+                    <span id="currentRound">1</span>
+                    <span data-ar="من" data-en="of">من</span>
+                    <span id="totalRounds">5</span>
+                </h2>
+                
+                <div class="current-letter" id="currentLetter">أ</div>
+                
+                <div class="timer" id="timer">60</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <div class="categories-grid" id="categoriesGrid">
+                <!-- Categories will be populated dynamically -->
+            </div>
+
+            <div style="text-align: center;">
+                <button id="finishRoundBtn" class="btn btn-warning hidden" data-ar="إنهاء الجولة" data-en="Finish Round">إنهاء الجولة</button>
+            </div>
+        </div>
+
+        <!-- Round Results -->
+        <div id="roundResults" class="card hidden">
+            <div class="game-header">
+                <h2 data-ar="نتائج الجولة" data-en="Round Results">نتائج الجولة</h2>
+            </div>
+
+            <div id="resultsGrid" class="results-grid">
+                <!-- Results will be populated dynamically -->
+            </div>
+
+            <div class="card">
+                <h3 data-ar="ترتيب اللاعبين" data-en="Leaderboard">ترتيب اللاعبين</h3>
+                <div id="leaderboard" class="leaderboard"></div>
+            </div>
+
+            <div style="text-align: center;">
+                <button id="nextRoundBtn" class="btn btn-primary hidden" data-ar="الجولة التالية" data-en="Next Round">الجولة التالية</button>
+                <button id="viewFinalResultsBtn" class="btn btn-success hidden" data-ar="النتائج النهائية" data-en="Final Results">النتائج النهائية</button>
+            </div>
+        </div>
+
+        <!-- Final Results -->
+        <div id="finalResults" class="card hidden">
+            <div class="game-header">
+                <h2 data-ar="النتائج النهائية" data-en="Final Results">النتائج النهائية</h2>
+                <div id="winner" class="room-code"></div>
+            </div>
+
+            <div class="card">
+                <h3 data-ar="الترتيب النهائي" data-en="Final Rankings">الترتيب النهائي</h3>
+                <div id="finalLeaderboard" class="leaderboard"></div>
+            </div>
+
+            <div style="text-align: center;">
+                <button id="playAgainBtn" class="btn btn-primary" data-ar="لعب مرة أخرى" data-en="Play Again">لعب مرة أخرى</button>
+                <button id="backToMenuBtn" class="btn btn-secondary" data-ar="العودة للقائمة الرئيسية" data-en="Back to Main Menu">العودة للقائمة الرئيسية</button>
+            </div>
+        </div>
+
+        <!-- Loading Screen -->
+        <div id="loadingScreen" class="loading hidden">
+            <div class="spinner"></div>
+            <p data-ar="جاري التحميل..." data-en="Loading...">جاري التحميل...</p>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "demo-key",
+            authDomain: "demo-project.firebaseapp.com",
+            databaseURL: "https://demo-project-default-rtdb.firebaseio.com",
+            projectId: "demo-project"
+        };
+
+        // Initialize Firebase (Mock for demo)
+        const app = { name: 'demo' };
+        const database = {
+            ref: (path) => ({
+                set: (data) => Promise.resolve(),
+                update: (data) => Promise.resolve(),
+                push: (data) => Promise.resolve({ key: Math.random().toString(36).substr(2, 6) }),
+                on: (event, callback) => {},
+                off: (event, callback) => {},
+                once: (event) => Promise.resolve({ val: () => null }),
+                remove: () => Promise.resolve()
+            })
+        };
+
+        // Audio Setup
+        let backgroundMusic, soundEffects;
+        let musicEnabled = true;
+        let sfxEnabled = true;
+
+        // Game State
+        let gameState = {
+            currentUser: '',
+            currentRoom: '',
+            isHost: false,
+            players: {},
+            gameSettings: {
+                roundDuration: 60,
+                numRounds: 5,
+                extraCategories: {
+                    color: false,
+                    brand: false,
+                    food: false,
+                    bodyPart: false
+                }
+            },
+            currentRound: 0,
+            currentLetter: '',
+            gamePhase: 'menu', // menu, lobby, playing, results, final
+            roundAnswers: {},
+            scores: {},
+            timer: null,
+            roundStartTime: null
+        };
+
+        // Arabic Letters
+        const arabicLetters = [
+            'أ', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر',
+            'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف',
+            'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'
+        ];
+
+        // Categories
+        const categories = {
+            ar: {
+                name: 'اسم',
+                animal: 'حيوان',
+                object: 'جماد',
+                plant: 'نبات',
+                country: 'بلاد',
+                color: 'لون',
+                brand: 'ماركة',
+                food: 'أكلة',
+                bodyPart: 'عضو من الجسم'
+            },
+            en: {
+                name: 'Name',
+                animal: 'Animal',
+                object: 'Object',
+                plant: 'Plant',
+                country: 'Country',
+                color: 'Color',
+                brand: 'Brand',
+                food: 'Food',
+                bodyPart: 'Body Part'
+            }
+        };
+
+        // Language and Theme Management
+        let currentLang = 'ar';
+        let currentTheme = 'light';
+
+        function updateLanguage() {
+            const elements = document.querySelectorAll('[data-ar][data-en]');
+            elements.forEach(el => {
+                el.textContent = el.getAttribute(`data-${currentLang}`);
+            });
+
+            // Update placeholders
+            const playerNameInput = document.getElementById('playerName');
+            playerNameInput.placeholder = currentLang === 'ar' ? 'أدخل اسمك' : 'Enter your name';
+
+            const roomCodeInput = document.getElementById('roomCode');
+            roomCodeInput.placeholder = currentLang === 'ar' ? 'أدخل رمز الغرفة' : 'Enter room code';
+
+            // Update direction
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.documentElement.lang = currentLang;
+            
+            if (currentLang === 'en') {
+                document.body.classList.add('en');
+            } else {
+                document.body.classList.remove('en');
+            }
+        }
+
+        function updateTheme() {
+            document.body.setAttribute('data-theme', currentTheme);
+        }
+
+        // Event Listeners for Settings
+        document.getElementById('langSelect').addEventListener('change', (e) => {
+            currentLang = e.target.value;
+            updateLanguage();
+        });
+
+        document.getElementById('themeSelect').addEventListener('change', (e) => {
+            currentTheme = e.target.value;
+            updateTheme();
+        });
+
+        document.getElementById('musicToggle').addEventListener('click', () => {
+            musicEnabled = !musicEnabled;
+            document.getElementById('musicToggle').style.opacity = musicEnabled ? '1' : '0.5';
+            if (backgroundMusic) {
+                if (musicEnabled) {
+                    backgroundMusic.play();
+                } else {
+                    backgroundMusic.pause();
+                }
+            }
+        });
+
+        document.getElementById('sfxToggle').addEventListener('click', () => {
+            sfxEnabled = !sfxEnabled;
+            document.getElementById('sfxToggle').style.opacity = sfxEnabled ? '1' : '0.5';
+        });
+
+        // Utility Functions
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.
